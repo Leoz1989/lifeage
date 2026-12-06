@@ -1,64 +1,137 @@
-// ── Config ──
-const API_BASE = window.location.hostname === 'localhost'
-  ? 'http://localhost:3001/api'
-  : '/api'; // same origin in production
+// ---- Helpers ----------------------------------------------------------------
+function getLE(code, year, gender) {
+  const d = LE_DATA[code];
+  if (!d) return 72;
+  const data = d[gender];
+  const years = Object.keys(data).map(Number).sort((a,b)=>a-b);
+  if (year <= years[0]) return data[years[0]];
+  if (year >= years[years.length-1]) return data[years[years.length-1]];
+  for (let i = 0; i < years.length - 1; i++) {
+    if (year >= years[i] && year <= years[i+1]) {
+      const t = (year - years[i]) / (years[i+1] - years[i]);
+      return data[years[i]] + t * (data[years[i+1]] - data[years[i]]);
+    }
+  }
+  return 72;
+}
 
-// ── Country selector options ──
-const countryOptions = Object.entries(LE_DATA)
-  .sort((a, b) => a[1].name.localeCompare(b[1].name))
-  .map(([code, d]) => `<option value="${code}">${d.name}</option>`)
-  .join('');
+function avgLE(code, fromYear, toYear, gender) {
+  let sum = 0, count = 0;
+  for (let y = fromYear; y <= toYear; y++) {
+    sum += getLE(code, y, gender);
+    count++;
+  }
+  return count > 0 ? sum / count : 72;
+}
 
+// ---- Build select options ----
+function buildOptions() {
+  const countries = [];
+  const states = [];
+  for (const [code, d] of Object.entries(LE_DATA)) {
+    (d.group === 'us-state' ? states : countries).push([code, d.name]);
+  }
+  countries.sort((a,b) => a[1].localeCompare(b[1]));
+  states.sort((a,b) => a[1].localeCompare(b[1]));
+
+  let html = '<optgroup label="Countries">';
+  html += countries.map(([c,n]) => `<option value="${c}">${n}</option>`).join('');
+  html += '</optgroup><optgroup label="US States">';
+  html += states.map(([c,n]) => `<option value="${c}">${n}</option>`).join('');
+  html += '</optgroup>';
+  return html;
+}
+
+const countryOptions = buildOptions();
 let periodCount = 0;
-let lastResults = null;
-let lastInput   = null;
+let currentMode = 'single';
 
-// ── Init ──
-document.getElementById('current-year').value = new Date().getFullYear();
-addPeriod('UA', '1951', '1989');
-addPeriod('US', '1990', String(new Date().getFullYear()));
+// ---- Mode management --------------------------------------------------------
+function setMode(mode) {
+  currentMode = mode;
+  document.getElementById('btn-single').classList.toggle('active', mode === 'single');
+  document.getElementById('btn-multi').classList.toggle('active', mode === 'multi');
+  document.getElementById('single-hint').hidden = mode !== 'single';
+  document.getElementById('single-hint-inline').hidden = mode !== 'single';
+  document.getElementById('btn-add-period').hidden = mode === 'single';
 
-// ── Period management ──
-function addPeriod(country = '', from = '', to = '') {
+  const list = document.getElementById('periods-list');
+  list.innerHTML = '';
+  periodCount = 0;
+  document.getElementById('results').style.display = 'none';
+  document.getElementById('error-msg').style.display = 'none';
+
+  const title = document.getElementById('periods-card-title');
+  if (mode === 'single') {
+    title.textContent = 'Where you live';
+    // Add single period — user just picks place, years auto-fill on calculate
+    addPeriod('US', '', '', true);
+  } else {
+    title.textContent = 'Countries / periods lived in';
+    addPeriod('US', '', '');
+  }
+}
+
+// ---- Period rows ------------------------------------------------------------
+function addPeriod(country='US', from='', to='', isSingle=false) {
   periodCount++;
   const id = periodCount;
   const div = document.createElement('div');
   div.className = 'period-row';
   div.id = `period-${id}`;
-  div.innerHTML = `
-    <div class="form-group wide">
-      <label>Country</label>
-      <select class="p-country">${countryOptions}</select>
-    </div>
-    <div class="form-group">
-      <label>From year</label>
-      <input type="number" class="p-from" min="1900" max="2026" placeholder="e.g. 1990" value="${from}">
-    </div>
-    <div class="form-group">
-      <label>To year</label>
-      <input type="number" class="p-to" min="1900" max="2026" placeholder="e.g. 2005" value="${to}">
-    </div>
-    <button class="btn-remove" onclick="removePeriod(${id})" title="Remove">✕</button>
-  `;
-  if (country) div.querySelector('.p-country').value = country;
+
+  if (isSingle) {
+    div.innerHTML = `
+      <div class="form-group wide">
+        <label>Country or US State</label>
+        <select class="p-country">${countryOptions}</select>
+      </div>
+      <p style="font-size:0.82rem;color:var(--fg2);margin:0;padding:0.25rem 0;flex-basis:100%;">
+        Years will be filled automatically from your birth year to now.
+      </p>`;
+  } else {
+    div.innerHTML = `
+      <div class="form-group wide">
+        <label>Country or US State</label>
+        <select class="p-country">${countryOptions}</select>
+      </div>
+      <div class="form-group">
+        <label>From year</label>
+        <input type="number" class="p-from" min="1900" max="2026" placeholder="e.g. 1990" value="${from}">
+      </div>
+      <div class="form-group">
+        <label>To year</label>
+        <input type="number" class="p-to" min="1900" max="2026" placeholder="e.g. 2005" value="${to}">
+      </div>
+      <button class="btn-remove" onclick="removePeriod(${id})" title="Remove">✕</button>`;
+  }
+
+  if (country) {
+    // set after render
+    setTimeout(() => {
+      const sel = div.querySelector('.p-country');
+      if (sel) sel.value = country;
+    }, 0);
+  }
   document.getElementById('periods-list').appendChild(div);
 }
 
 function removePeriod(id) {
-  document.getElementById(`period-${id}`)?.remove();
+  const el = document.getElementById(`period-${id}`);
+  if (el) el.remove();
 }
 
+// ---- Validation & calculation -----------------------------------------------
 function showError(msg) {
   const el = document.getElementById('error-msg');
   el.textContent = msg;
   el.style.display = msg ? 'block' : 'none';
 }
 
-// ── Calculation (runs client-side; also POSTs to backend for storage) ──
 function calculate() {
   showError('');
-  const birthYear   = parseInt(document.getElementById('birth-year').value);
-  const gender      = document.getElementById('gender').value;
+  const birthYear = parseInt(document.getElementById('birth-year').value);
+  const gender = document.getElementById('gender').value;
   const currentYear = parseInt(document.getElementById('current-year').value);
 
   if (!birthYear || birthYear < 1900 || birthYear > 2020) {
@@ -69,147 +142,132 @@ function calculate() {
   }
 
   const rows = document.querySelectorAll('.period-row');
-  if (!rows.length) { showError('Add at least one country period.'); return; }
+  if (rows.length === 0) { showError('Add at least one location.'); return; }
 
   const periods = [];
   for (const row of rows) {
     const code = row.querySelector('.p-country').value;
-    const from = parseInt(row.querySelector('.p-from').value);
-    const to   = parseInt(row.querySelector('.p-to').value);
-    if (!from || !to) { showError('Please fill in all year fields.'); return; }
-    if (from > to)    { showError('"From" year must be ≤ "To" year.'); return; }
-    if (to < birthYear) { showError(`Period ending in ${to} is before your birth year.`); return; }
-    if (to > currentYear) { showError('"To" year cannot exceed the current year.'); return; }
+    let from, to;
+
+    if (currentMode === 'single') {
+      from = birthYear;
+      to = currentYear;
+    } else {
+      from = parseInt(row.querySelector('.p-from').value);
+      to   = parseInt(row.querySelector('.p-to').value);
+      if (!from || !to) { showError('Please fill in all year fields.'); return; }
+      if (from > to)    { showError('"From" year must be ≤ "To" year.'); return; }
+      if (to < birthYear)  { showError(`Period ending in ${to} is before your birth year.`); return; }
+      if (to > currentYear){ showError(`"To" year cannot exceed the current year.`); return; }
+    }
     periods.push({ code, from, to });
   }
 
-  // Client-side calculation
   const chronoAge = currentYear - birthYear;
   let totalLEWeighted = 0, totalYearsLived = 0;
   const details = [];
 
   for (const p of periods) {
-    const from  = Math.max(p.from, birthYear);
-    const to    = Math.min(p.to,   currentYear);
+    const from = Math.max(p.from, birthYear);
+    const to   = Math.min(p.to,   currentYear);
     if (to < from) continue;
     const years = to - from + 1;
-    const le    = avgLE(p.code, from, to, gender);
+    const le = avgLE(p.code, from, to, gender);
     totalYearsLived += years;
     totalLEWeighted += le * years;
-    details.push({ code: p.code, name: LE_DATA[p.code]?.name ?? p.code, from, to, years, le, fractionUsed: years / le });
+    details.push({ code: p.code, name: LE_DATA[p.code]?.name ?? p.code, from, to, years, le });
   }
 
-  const effectiveLE  = totalYearsLived > 0 ? totalLEWeighted / totalYearsLived : 72;
-  // Reference = current country of residence (last period entered)
-  const lastDetail   = details[details.length - 1];
-  const referenceLE  = lastDetail ? lastDetail.le : effectiveLE;
-  const relativeAge  = Math.round((chronoAge / effectiveLE) * referenceLE * 10) / 10;
-  const ageDiff      = Math.round((relativeAge - chronoAge) * 10) / 10;
-  for (const d of details) d.relYears = Math.round(d.fractionUsed * referenceLE * 10) / 10;
+  const avgLEall = totalYearsLived > 0 ? totalLEWeighted / totalYearsLived : 72;
+  const refLE    = Math.max(...details.map(d => d.le));
+  const relativeAge = Math.round(chronoAge / avgLEall * refLE * 10) / 10;
+  const ageDiff = Math.round((relativeAge - chronoAge) * 10) / 10;
 
-  lastResults = { chronoAge, relativeAge, ageDiff, effectiveLE: Math.round(effectiveLE * 10)/10, referenceLE: Math.round(referenceLE*10)/10, details };
-  lastInput   = { birthYear, gender, currentYear, periods };
+  for (const d of details) {
+    d.fractionUsed = d.years / d.le;
+    d.relYears = Math.round(d.fractionUsed * refLE * 10) / 10;
+  }
 
-  renderResults(lastResults);
-
-  // Fire-and-forget to backend (store, no email yet)
-  fetch(`${API_BASE}/calculate`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ birthYear, gender, currentYear, periods }),
-  }).catch(() => {}); // silent — backend is optional for the calculation
-}
-
-function renderResults({ chronoAge, relativeAge, ageDiff, effectiveLE, referenceLE, details }) {
-  // Stat tiles
+  // ── Stat tiles ──
+  const statRow = document.getElementById('stat-row');
+  const diffColor = ageDiff > 1 ? 'warn' : ageDiff < -1 ? 'accent' : '';
   const diffSign  = ageDiff >= 0 ? '+' : '';
-  const diffClass = ageDiff > 1 ? 'lo' : ageDiff < -1 ? 'hi' : '';
-  document.getElementById('stat-row').innerHTML = `
+
+  // Single-mode: show fraction of lifespan used as an extra tile
+  const fracUsed = Math.round((chronoAge / avgLEall) * 1000) / 10;
+  const extraTile = currentMode === 'single'
+    ? `<div class="stat-tile gold">
+        <div class="stat-label">Lifespan used</div>
+        <div class="stat-value gold">${fracUsed}%</div>
+        <div class="stat-sub">of your expected ${Math.round(avgLEall)} years</div>
+       </div>`
+    : `<div class="stat-tile">
+        <div class="stat-label">Effective life expectancy</div>
+        <div class="stat-value">${Math.round(avgLEall)}</div>
+        <div class="stat-sub">weighted across all countries</div>
+       </div>`;
+
+  statRow.innerHTML = `
     <div class="stat-tile">
       <div class="stat-label">Chronological age</div>
       <div class="stat-value">${chronoAge}</div>
       <div class="stat-sub">years since birth</div>
     </div>
-    <div class="stat-tile ${diffClass || 'hi'}">
+    <div class="stat-tile ${diffColor || 'accent'}">
       <div class="stat-label">Relative age</div>
-      <div class="stat-value ${diffClass || 'hi'}">${relativeAge}</div>
+      <div class="stat-value ${diffColor || 'accent'}">${relativeAge}</div>
       <div class="stat-sub">life-expectancy adjusted</div>
     </div>
-    <div class="stat-tile ${diffClass}">
+    <div class="stat-tile ${ageDiff > 1 ? 'warn' : ageDiff < -1 ? 'accent' : ''}">
       <div class="stat-label">Difference</div>
-      <div class="stat-value ${diffClass}">${diffSign}${ageDiff}</div>
-      <div class="stat-sub">${ageDiff > 0 ? 'older than calendar says' : ageDiff < 0 ? 'younger than calendar says' : 'matches calendar'}</div>
+      <div class="stat-value ${ageDiff > 1 ? 'warn' : ageDiff < -1 ? 'accent' : ''}">${diffSign}${ageDiff}</div>
+      <div class="stat-sub">${ageDiff > 0 ? 'older than calendar says' : ageDiff < 0 ? 'younger than calendar says' : 'same as calendar'}</div>
     </div>
-    <div class="stat-tile">
-      <div class="stat-label">Your effective life expectancy</div>
-      <div class="stat-value">${effectiveLE}</div>
-      <div class="stat-sub">weighted by years in each country</div>
-    </div>
-  `;
+    ${extraTile}`;
 
-  // Breakdown table
-  const totalFrac = details.reduce((s, d) => s + d.fractionUsed, 0);
-  document.getElementById('breakdown-body').innerHTML = details.map(d => {
+  // ── Breakdown table ──
+  const tbody = document.getElementById('breakdown-body');
+  const totalFrac = details.reduce((s,d) => s + d.fractionUsed, 0);
+  tbody.innerHTML = details.map(d => {
     const barW = Math.round((d.fractionUsed / totalFrac) * 100);
-    return `
-      <tr>
-        <td>${d.name}<br><span style="color:var(--fg2);font-size:.78rem">${d.from}–${d.to}</span></td>
-        <td>${d.years}</td>
-        <td>${Math.round(d.le)} yrs</td>
-        <td>${d.relYears}</td>
-        <td class="bar-cell"><div class="bar-track"><div class="bar-fill" style="width:${barW}%"></div></div></td>
-      </tr>`;
+    return `<tr>
+      <td>${d.name}<br><span style="color:var(--fg2);font-size:0.78rem">${d.from}–${d.to}</span></td>
+      <td>${d.years}</td>
+      <td>${Math.round(d.le)} yrs</td>
+      <td>${Math.round(d.relYears * 10)/10}</td>
+      <td class="bar-cell"><div class="bar-track"><div class="bar-fill" style="width:${barW}%"></div></div></td>
+    </tr>`;
   }).join('');
 
-  // Compensation
-  const compPeriods = details.filter(d => referenceLE - d.le > 0.5);
-  document.getElementById('comp-grid').innerHTML = compPeriods.length
-    ? compPeriods.map(d => {
-        const factor  = referenceLE / d.le;
-        const pctMore = Math.round((factor - 1) * 100);
-        return `
-          <div class="comp-card">
-            <h4>${d.name} (${d.from}–${d.to})</h4>
-            <div class="comp-val">${factor.toFixed(2)}×</div>
-            <p>LE ${Math.round(d.le)} vs ${Math.round(referenceLE)} yrs.<br>
-               Each year worked = <strong>${pctMore}% more</strong> of lifespan.</p>
-          </div>`;
-      }).join('')
-    : `<p style="color:var(--fg2);font-size:.9rem">No significant life expectancy gap between your countries.</p>`;
+  // ── Compensation (multi-mode only) ──
+  const compCard = document.getElementById('comp-card');
+  if (currentMode === 'single') {
+    compCard.hidden = true;
+  } else {
+    compCard.hidden = false;
+    const compGrid = document.getElementById('comp-grid');
+    const homeLE = refLE;
+    const compCards = details.map(d => {
+      if (Math.abs(d.le - homeLE) < 0.5) return '';
+      const factor = homeLE / d.le;
+      const pctMore = Math.round((factor - 1) * 100);
+      if (pctMore <= 0) return '';
+      return `<div class="comp-card">
+        <h4>${d.name} (${d.from}–${d.to})</h4>
+        <div class="comp-val" style="color:var(--warn)">${factor.toFixed(2)}×</div>
+        <p>Life expectancy ${Math.round(d.le)} vs ${Math.round(homeLE)} yrs.<br>
+           Each year worked = <strong>${pctMore}% more</strong> of lifespan than your reference country.</p>
+      </div>`;
+    }).filter(Boolean).join('');
+    compGrid.innerHTML = compCards ||
+      `<p style="color:var(--fg2);font-size:0.9rem">No significant life expectancy differences between the locations in your profile.</p>`;
+  }
 
-  document.getElementById('results').hidden = false;
+  document.getElementById('results').style.display = 'block';
   document.getElementById('results').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 
-// ── Email report ──
-async function sendReport() {
-  if (!lastResults) return;
-
-  const email     = document.getElementById('email-input').value.trim();
-  const subscribe = document.getElementById('subscribe-check').checked;
-  const statusEl  = document.getElementById('email-status');
-
-  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    statusEl.textContent = 'Please enter a valid email address.';
-    statusEl.className   = 'email-status err';
-    return;
-  }
-
-  statusEl.textContent = 'Sending…';
-  statusEl.className   = 'email-status';
-
-  try {
-    const res = await fetch(`${API_BASE}/report`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ...lastInput, email, subscribe }),
-    });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.error || 'Server error');
-    statusEl.textContent = `✓ Report sent to ${email}`;
-    statusEl.className   = 'email-status ok';
-  } catch (err) {
-    statusEl.textContent = `Could not send report: ${err.message}`;
-    statusEl.className   = 'email-status err';
-  }
-}
+// ---- Init -------------------------------------------------------------------
+const thisYear = new Date().getFullYear();
+document.getElementById('current-year').value = thisYear;
+setMode('single');
