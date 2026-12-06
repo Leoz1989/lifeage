@@ -45,6 +45,8 @@ function buildOptions() {
 const countryOptions = buildOptions();
 let periodCount = 0;
 let currentMode = 'single';
+let savedMultiHTML = '';
+let savedPeriodCount = 0;
 
 // ---- Mode management --------------------------------------------------------
 function setMode(mode) {
