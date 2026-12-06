@@ -77,6 +77,19 @@
     <h2>Your relative age</h2>
     <p class="section-sub">Fill in your details below and click Calculate.</p>
 
+    <!-- Mode toggle -->
+    <div class="mode-toggle">
+      <button class="mode-btn active" id="btn-single" onclick="setMode('single')">I lived in one place</button>
+      <button class="mode-btn" id="btn-multi" onclick="setMode('multi')">I moved between countries</button>
+    </div>
+
+    <!-- Single-mode hint -->
+    <div class="single-hint" id="single-hint">
+      Life expectancy isn't the same everywhere — even within the US, states vary by 7+ years.
+      Enter your birth year, sex, and where you've lived your whole life.
+      You'll see your age relative to global benchmarks and what fraction of your expected lifespan you've used.
+    </div>
+
     <div class="card">
       <div class="card-title">About you</div>
       <div class="form-row">
@@ -99,9 +112,12 @@
     </div>
 
     <div class="card">
-      <div class="card-title">Countries lived in</div>
+      <div class="card-title" id="periods-card-title">Where you've lived</div>
+      <div class="single-hint" id="single-hint-inline" hidden>
+        Select your country or US state below. We'll calculate from your birth year to now.
+      </div>
       <div class="periods-list" id="periods-list"></div>
-      <button class="btn-add" onclick="addPeriod()">+ Add another country / period</button>
+      <button class="btn-add" id="btn-add-period" onclick="addPeriod()">+ Add another country / period</button>
       <div class="error-msg" id="error-msg"></div>
     </div>
 
@@ -128,7 +144,6 @@
         </div>
       </div>
 
-      <!-- Compensation section — TODO: review with attorney before launch; consider removing -->
       <div class="card" id="comp-card">
         <div class="card-title">Compensation adjustment</div>
         <p class="comp-note">
