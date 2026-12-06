@@ -268,6 +268,8 @@ function calculate() {
 }
 
 // ---- Init -------------------------------------------------------------------
-const thisYear = new Date().getFullYear();
-document.getElementById('current-year').value = thisYear;
-setMode('single');
+document.addEventListener('DOMContentLoaded', function() {
+  const thisYear = new Date().getFullYear();
+  document.getElementById('current-year').value = thisYear;
+  setMode('single');
+});
