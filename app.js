@@ -102,6 +102,12 @@ function setMode(mode) {
 
 // ---- Period rows ------------------------------------------------------------
 function addPeriod(country='US', from='', to='', isSingle=false) {
+  // A new period starts in the year the previous one ended
+  if (!isSingle && from === '') {
+    const prevTos = document.querySelectorAll('#periods-list .p-to');
+    const lastTo = prevTos.length ? prevTos[prevTos.length - 1].value : '';
+    if (lastTo) from = lastTo;
+  }
   periodCount++;
   const id = periodCount;
   const div = document.createElement('div');
@@ -184,7 +190,7 @@ function calculate() {
       from = parseInt(row.querySelector('.p-from').value);
       to   = parseInt(row.querySelector('.p-to').value);
       if (!from || !to) { showError('Please fill in all year fields.'); return; }
-      if (from > to)    { showError(`"From" year (${from}) must be smaller than "To" year (${to}).`); return; }
+      if (from >= to)   { showError(`"From" year (${from}) must be smaller than "To" year (${to}).`); return; }
       if (from > currentYear){ showError(`"From" year (${from}) cannot be larger than the current year (${currentYear}).`); return; }
       if (to > currentYear){ showError(`"To" year (${to}) cannot be larger than the current year (${currentYear}).`); return; }
       if (to < birthYear)  { showError(`"To" year (${to}) cannot be before your birth year (${birthYear}).`); return; }
@@ -192,30 +198,54 @@ function calculate() {
     periods.push({ code, from, to });
   }
 
+  // Periods must run from birth to today with no gaps or overlaps:
+  // each period starts in the year the previous one ended.
+  periods.sort((a, b) => a.from - b.from);
+  if (currentMode === 'multi') {
+    let expected = birthYear;
+    for (let i = 0; i < periods.length; i++) {
+      const p = periods[i];
+      if (p.from !== expected) {
+        showError(i === 0
+          ? `Your first period should start in your birth year (${birthYear}).`
+          : `Each period should start in the year the previous one ended. Please check the years between ${Math.min(expected, p.from)} and ${Math.max(expected, p.from)}.`);
+        return;
+      }
+      expected = p.to;
+    }
+    if (expected !== currentYear) {
+      showError(`Your last period should end in the current year (${currentYear}).`); return;
+    }
+  }
+
   const chronoAge = currentYear - birthYear;
-  let totalLEWeighted = 0, totalYearsLived = 0;
+
+  // Reference = the country you live in now (the last period).
+  // Years there count one for one; earlier periods are converted into its life expectancy.
+  const currentCode = periods[periods.length - 1].code;
+  const refLE = getLE(currentCode, currentYear, gender);
   const details = [];
 
   for (const p of periods) {
-    const from = Math.max(p.from, birthYear);
-    const to   = Math.min(p.to,   currentYear);
-    if (to < from) continue;
-    const years = to - from + 1;
-    const le = avgLE(p.code, from, to, gender);
-    totalYearsLived += years;
-    totalLEWeighted += le * years;
-    details.push({ code: p.code, name: LE_DATA[p.code]?.name ?? p.code, from, to, years, le });
+    const years = p.to - p.from;
+    const isCurrent = p.code === currentCode;
+    const le = isCurrent ? refLE : avgLE(p.code, p.from, p.to - 1, gender);
+    details.push({ code: p.code, name: LE_DATA[p.code]?.name ?? p.code, from: p.from, to: p.to, years, le, isCurrent });
   }
-
-  const avgLEall = totalYearsLived > 0 ? totalLEWeighted / totalYearsLived : 72;
-  const refLE    = Math.max(...details.map(d => d.le));
-  const relativeAge = Math.round(chronoAge / avgLEall * refLE * 10) / 10;
-  const ageDiff = Math.round((relativeAge - chronoAge) * 10) / 10;
 
   for (const d of details) {
     d.fractionUsed = d.years / d.le;
-    d.relYears = Math.round(d.fractionUsed * refLE * 10) / 10;
+    d.relYears = d.isCurrent ? d.years : Math.round(d.years * refLE / d.le * 10) / 10;
   }
+
+  // Relative age = sum of the relative years shown in the table
+  const relativeAge = Math.round(details.reduce((s, d) => s + d.relYears, 0) * 10) / 10;
+  const ageDiff = Math.round((relativeAge - chronoAge) * 10) / 10;
+
+  // Single-mode only: average life expectancy over your years (for the "Lifespan used" tile)
+  const avgLEall = currentMode === 'single'
+    ? avgLE(periods[0].code, birthYear, currentYear - 1, gender)
+    : null;
 
   // ── Stat tiles ──
   const statRow = document.getElementById('stat-row');
@@ -223,19 +253,16 @@ function calculate() {
   const diffSign  = ageDiff >= 0 ? '+' : '';
 
   // Single-mode: show fraction of lifespan used as an extra tile
-  const fracUsed = Math.round((chronoAge / avgLEall) * 1000) / 10;
+  const fracUsed = currentMode === 'single' ? Math.round((chronoAge / avgLEall) * 1000) / 10 : 0;
   const extraTile = currentMode === 'single'
     ? `<div class="stat-tile gold">
         <div class="stat-label">Lifespan used</div>
         <div class="stat-value gold">${fracUsed}%</div>
         <div class="stat-sub">of your expected ${Math.round(avgLEall)} years</div>
        </div>`
-    : `<div class="stat-tile">
-        <div class="stat-label">Effective life expectancy</div>
-        <div class="stat-value">${Math.round(avgLEall)}</div>
-        <div class="stat-sub">weighted across all countries</div>
-       </div>`;
+    : '';
 
+  statRow.style.gridTemplateColumns = 'repeat(auto-fit, minmax(160px, 1fr))';
   statRow.innerHTML = `
     <div class="stat-tile">
       <div class="stat-label">Chronological age</div>
@@ -245,7 +272,7 @@ function calculate() {
     <div class="stat-tile ${diffColor || 'accent'}">
       <div class="stat-label">Relative age</div>
       <div class="stat-value ${diffColor || 'accent'}">${relativeAge}</div>
-      <div class="stat-sub">life-expectancy adjusted</div>
+      <div class="stat-sub">adjusted for life expectancy</div>
     </div>
     <div class="stat-tile ${ageDiff > 1 ? 'warn' : ageDiff < -1 ? 'accent' : ''}">
       <div class="stat-label">Difference</div>
@@ -285,7 +312,7 @@ function calculate() {
         <h4>${d.name} (${d.from}–${d.to})</h4>
         <div class="comp-val" style="color:var(--warn)">${factor.toFixed(2)}×</div>
         <p>Life expectancy ${Math.round(d.le)} vs ${Math.round(homeLE)} yrs.<br>
-           Each year worked = <strong>${pctMore}% more</strong> of lifespan than your reference country.</p>
+           Each year lived = <strong>${pctMore}% more</strong> of lifespan than your current country.</p>
       </div>`;
     }).filter(Boolean).join('');
     compGrid.innerHTML = compCards ||
@@ -371,11 +398,12 @@ function downloadPDF() {
     { label: 'Chronological Age', value: String(chronoAge) },
     { label: 'Relative Age',      value: String(relativeAge) },
     { label: ageDiff >= 0 ? 'Older by' : 'Younger by', value: (ageDiff >= 0 ? '+' : '') + ageDiff },
-    { label: mode === 'single' ? 'Life Expectancy' : 'Weighted Life Expectancy', value: Math.round(avgLEall) + ' yrs' },
   ];
-  const tileW = (W - margin * 2 - 12 * 3) / 4;
+  if (mode === 'single') tiles.push({ label: 'Life Expectancy', value: Math.round(avgLEall) + ' yrs' });
+  const tileGap = 12;
+  const tileW = (W - margin * 2 - tileGap * (tiles.length - 1)) / tiles.length;
   tiles.forEach((t, i) => {
-    const x = margin + i * (tileW + 12);
+    const x = margin + i * (tileW + tileGap);
     doc.setFillColor(...lgray);
     doc.roundedRect(x, y, tileW, 54, 4, 4, 'F');
     doc.setTextColor(...gray);
@@ -387,14 +415,7 @@ function downloadPDF() {
     doc.setFontSize(18);
     doc.text(t.value, x + tileW / 2, y + 38, { align: 'center' });
   });
-  y += 72;
-
-  // Explanation line
-  doc.setTextColor(...gray);
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8.5);
-  doc.text('Weighted Life Expectancy: the average life expectancy across all countries you lived in, weighted by years spent in each.', margin, y, { maxWidth: W - margin * 2 });
-  y += 22;
+  y += 84;
 
   // Breakdown table
   doc.setTextColor(...dark);
@@ -439,7 +460,7 @@ function downloadPDF() {
   doc.setFontSize(8);
   doc.text('For informational purposes only. lifeayge.com', margin, y);
 
-  doc.save('LifeAge-Report.pdf');
+  doc.save('LifeAyge-Report.pdf');
 }
 
 // ---- Init -------------------------------------------------------------------
