@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>LifeAyge — Your Relative Age Calculator</title>
-  <meta name="description" content="Calculate your age adjusted for the life expectancy of every country you've lived in. See your relative age.">
+  <meta name="description" content="Calculate your age adjusted for the life expectancy of every place you've lived. See your relative age.">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,300&display=swap">
   <link rel="stylesheet" href="style.css">
 </head>
@@ -28,7 +28,7 @@
     <h1>How old are you,<br><em>really?</em></h1>
     <p class="hero-sub">
       Your calendar age tells you how many years you've been alive.
-      Your <strong>relative age</strong> restates your years lived in terms of today's life expectancy where you live, accounting for every country you've called home.
+      Your <strong>relative age</strong> restates your years lived in terms of today's life expectancy where you live, accounting for every place you've called home.
     </p>
     <a href="#calculator" class="btn-primary">Calculate my relative age →</a>
   </div>
@@ -43,7 +43,7 @@
       <span class="sf-val sf-accent">86</span>
     </div>
         <p style="position:absolute;left:0;right:0;bottom:-1.5rem;margin:0;text-align:center;font-size:0.8rem;color:#7a84a6;">
-      Example only. Based on average life expectancy by country and year.
+      Example only. Based on average life expectancy by place and year.
     </p>
   </div>
 </section>
@@ -57,17 +57,17 @@
       <div class="step">
         <div class="step-num">1</div>
         <h3>Enter your profile</h3>
-        <p>Birth year, biological sex, and the countries you've lived in with the years you spent there.</p>
+        <p>Birth year, biological sex, and the places you've lived in with the years you spent there.</p>
       </div>
       <div class="step">
         <div class="step-num">2</div>
         <h3>We look up the data</h3>
-        <p>Historical life expectancy figures by country, year, and sex.</p>
+        <p>Historical life expectancy figures by country or US state, year, and sex.</p>
       </div>
       <div class="step">
         <div class="step-num">3</div>
         <h3>Get your relative age</h3>
-        <p>See your years lived expressed as the equivalent age in your current country of residence.</p>
+        <p>See your years lived expressed as the equivalent age in your current place of living.</p>
       </div>
     </div>
   </div>
@@ -134,7 +134,7 @@
           <table>
             <thead>
               <tr>
-                <th>Country</th>
+                <th>Place</th>
                 <th>Years lived</th>
                 <th>Avg Life Expectancy at birth</th>
                 <th>Relative years</th>
@@ -148,7 +148,7 @@
 
       <div class="card" id="comp-card">
         <p class="comp-note">
-          If you lived in a country with lower life expectancy than your current country,
+          If you lived in a place with lower life expectancy than your current place of living,
           you used a larger share of life expectancy for the same calendar years.
         </p>
         <div class="comp-grid" id="comp-grid"></div>
@@ -181,7 +181,7 @@
 <footer class="footer">
   <div class="footer-inner">
     <div class="logo">LifeAyge</div>
-    <p>Historical life expectancy data by country, year, and sex.<br>
+    <p>Historical life expectancy data by country or US state, year, and sex.<br>
        For informational purposes only.</p>
     <p style="margin-top:0.75rem;font-size:0.85rem;color:#444e6e;">
       Questions or feedback? <a href="mailto:info@lifeayge.com" style="color:var(--accent)">Contact us</a>

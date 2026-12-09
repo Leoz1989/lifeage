@@ -81,7 +81,7 @@ function setMode(mode) {
     periodCount = 0;
     addPeriod('US', '', '', true);
   } else {
-    title.textContent = 'Countries / periods lived in';
+    title.textContent = 'Places / periods lived in';
     if (savedMultiHTML) {
       list.innerHTML = savedMultiHTML;
       periodCount = savedPeriodCount;
@@ -312,7 +312,7 @@ function calculate() {
         <h4>${d.name} (${d.from}–${d.to})</h4>
         <div class="comp-val" style="color:var(--warn)">${factor.toFixed(2)}×</div>
         <p>Life expectancy ${Math.round(d.le)} vs ${Math.round(homeLE)} yrs.<br>
-           Each year lived = <strong>${pctMore}% more</strong> of life expectancy than your current country.</p>
+           Each year lived = <strong>${pctMore}% more</strong> of life expectancy than your current place of living.</p>
       </div>`;
     }).filter(Boolean).join('');
     compGrid.innerHTML = compCards ||
@@ -421,12 +421,12 @@ function downloadPDF() {
   doc.setTextColor(...dark);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(12);
-  doc.text('Breakdown by Country / Period', margin, y);
+  doc.text('Breakdown by Place / Period', margin, y);
   y += 16;
 
   // Table header
   const cols = [
-    { label: 'Country',              x: margin,       w: 160 },
+    { label: 'Place',              x: margin,       w: 160 },
     { label: 'Years Lived',          x: margin + 165, w: 65  },
     { label: 'Avg Life Expectancy',  x: margin + 235, w: 100 },
     { label: 'Relative Years',       x: margin + 340, w: 80  },
