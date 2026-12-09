@@ -256,7 +256,7 @@ function calculate() {
   const fracUsed = currentMode === 'single' ? Math.round((chronoAge / avgLEall) * 1000) / 10 : 0;
   const extraTile = currentMode === 'single'
     ? `<div class="stat-tile gold">
-        <div class="stat-label">Lifespan used</div>
+        <div class="stat-label">Life expectancy used</div>
         <div class="stat-value gold">${fracUsed}%</div>
         <div class="stat-sub">of your expected ${Math.round(avgLEall)} years</div>
        </div>`
@@ -312,7 +312,7 @@ function calculate() {
         <h4>${d.name} (${d.from}–${d.to})</h4>
         <div class="comp-val" style="color:var(--warn)">${factor.toFixed(2)}×</div>
         <p>Life expectancy ${Math.round(d.le)} vs ${Math.round(homeLE)} yrs.<br>
-           Each year lived = <strong>${pctMore}% more</strong> of lifespan than your current country.</p>
+           Each year lived = <strong>${pctMore}% more</strong> of life expectancy than your current country.</p>
       </div>`;
     }).filter(Boolean).join('');
     compGrid.innerHTML = compCards ||

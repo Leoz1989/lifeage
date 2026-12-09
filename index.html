@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>LifeAyge — Your Relative Age Calculator</title>
-  <meta name="description" content="Calculate your age adjusted for the life expectancy of every country you've lived in. See how much of your lifespan you've really used.">
+  <meta name="description" content="Calculate your age adjusted for the life expectancy of every country you've lived in. See your relative age.">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,300&display=swap">
   <link rel="stylesheet" href="style.css">
 </head>
@@ -67,7 +67,7 @@
       <div class="step">
         <div class="step-num">3</div>
         <h3>Get your relative age</h3>
-        <p>See how much of your lifespan you've used, expressed as the equivalent age in your current country of residence.</p>
+        <p>See your years lived expressed as the equivalent age in your current country of residence.</p>
       </div>
     </div>
   </div>
@@ -89,7 +89,7 @@
     <div class="single-hint" id="single-hint">
       Life expectancy isn't the same everywhere — even within the US, states vary by 7+ years.
       Enter your birth year, sex, and where you've lived your whole life.
-      You'll see your age relative to global benchmarks and what fraction of your expected lifespan you've used.
+      You'll see your age relative to global benchmarks and what share of your life expectancy you've lived through.
     </div>
 
     <div class="card">
@@ -138,7 +138,7 @@
                 <th>Years lived</th>
                 <th>Avg Life Expectancy at birth</th>
                 <th>Relative years</th>
-                <th class="bar-cell">Share of lifespan</th>
+                <th class="bar-cell">Share of life expectancy</th>
               </tr>
             </thead>
             <tbody id="breakdown-body"></tbody>
@@ -149,7 +149,7 @@
       <div class="card" id="comp-card">
         <p class="comp-note">
           If you lived in a country with lower life expectancy than your current country,
-          you used a larger share of your lifespan for the same calendar years.
+          you used a larger share of life expectancy for the same calendar years.
         </p>
         <div class="comp-grid" id="comp-grid"></div>
         <p class="disclaimer">These figures are illustrative.</p>
