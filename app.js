@@ -428,7 +428,7 @@ function downloadPDF() {
   const cols = [
     { label: 'Place',              x: margin,       w: 160 },
     { label: 'Years Lived',          x: margin + 165, w: 65  },
-    { label: 'Avg Life Expectancy',  x: margin + 235, w: 100 },
+    { label: 'Life Expectancy',      x: margin + 235, w: 100 },
     { label: 'Relative Years',       x: margin + 340, w: 80  },
   ];
   doc.setFillColor(...accent);
