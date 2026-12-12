@@ -372,7 +372,14 @@ function setAuthMode(mode) {
   document.getElementById('privacy-note').hidden = mode !== 'signup';
   document.getElementById('forgot-row').hidden = mode !== 'login';
   document.getElementById('pass-hint').hidden = mode !== 'signup';
-  document.getElementById('gate-pass').autocomplete = mode === 'signup' ? 'new-password' : 'current-password';
+  // Rebuild the password box so the browser re-reads whether it is a new-password
+  // field (sign up) or a login field (offers the saved password).
+  const oldPass = document.getElementById('gate-pass');
+  const newPass = oldPass.cloneNode(false);
+  newPass.value = '';
+  newPass.autocomplete = mode === 'signup' ? 'new-password' : 'current-password';
+  oldPass.replaceWith(newPass);
+  document.getElementById('gate-email').autocomplete = mode === 'signup' ? 'email' : 'username';
   gateStatus('');
 }
 
@@ -383,17 +390,13 @@ function showGate(which) {           // 'form' | 'verify'
 function unlock(user) {
   document.getElementById('gate').hidden = true;
   document.getElementById('calc-app').hidden = false;
-  document.getElementById('signed-in').innerHTML =
-    'Signed in as ' + String(user.email).replace(/[<>&]/g, '') +
-    ' · <a href="#" onclick="signOut(event)">Log out</a>';
+  document.getElementById('signed-in').textContent = 'Signed in as ' + user.email;
 }
 function signOut(e) {
   if (e) e.preventDefault();
-  if (auth) auth.signOut();
-  document.getElementById('calc-app').hidden = true;
-  document.getElementById('gate').hidden = false;
-  document.getElementById('gate-form').reset();
-  showGate('form'); setAuthMode('login');
+  // Reload after signing out so every entry and result is cleared for the next person.
+  const done = function () { location.reload(); };
+  if (auth) auth.signOut().then(done, done); else done();
 }
 
 async function countUser(user, method) {
