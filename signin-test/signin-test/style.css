@@ -344,3 +344,17 @@ tr:last-child td { border-bottom: none; }
 .privacy-note { margin-top: 1rem; font-size: .8rem; color: var(--fg2); line-height: 1.45; }
 .forgot { margin-top: .75rem; font-size: .85rem; }
 .forgot a, .privacy-note a { color: var(--accent); }
+
+/* hidden must win over display rules */
+.gate-card [hidden], #calc-app[hidden], #verify-box[hidden], #auth-main[hidden] { display: none !important; }
+/* tabs: small, underlined, clearly not buttons */
+.gate-tabs { display: flex; gap: 1.5rem; margin: .25rem 0 1.25rem; border-bottom: 1px solid var(--border, #c9d3ee); }
+.gate-tab { background: none; border: none; border-bottom: 3px solid transparent; margin-bottom: -1px; padding: .35rem .1rem; font: inherit; font-size: .95rem; color: var(--fg2); cursor: pointer; }
+.gate-tab.active { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
+/* main action button */
+#btn-gate { width: 100%; padding: .85rem 1rem; font-size: 1.05rem; font-weight: 600; margin-top: .75rem; }
+/* user bar with a visible Log out button */
+.userbar { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; margin: .25rem 0 1.25rem; padding: .6rem .9rem; background: var(--accent-light); border: 1px solid var(--accent); border-radius: 8px; }
+.userbar .signed-in { margin: 0; font-size: .9rem; color: var(--fg); overflow-wrap: anywhere; min-width: 0; }
+.btn-logout { background: #fff; color: var(--accent); border: 1px solid var(--accent); border-radius: 6px; padding: .4rem .9rem; font: inherit; font-size: .9rem; font-weight: 600; cursor: pointer; }
+.btn-logout:hover { background: var(--accent); color: #fff; }
