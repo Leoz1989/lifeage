@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>LifeAyge — Your Relative Age Calculator</title>
+<meta name="robots" content="noindex, nofollow">
+  <meta name="description" content="Calculate your age adjusted for the life expectancy of every place you've lived. See your relative age.">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,300&display=swap">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- Nav -->
+<header class="nav">
+  <div class="nav-inner">
+    <div class="logo">LifeAyge</div>
+    <nav class="nav-links">
+      <a href="#how-it-works">How it works</a>
+      <a href="#calculator" class="btn-nav">Try it free</a>
+    </nav>
+  </div>
+</header>
+
+<!-- Hero -->
+<section class="hero">
+  <div class="hero-inner">
+    <div class="eyebrow">Life expectancy · adjusted</div>
+    <h1>How old are you,<br><em>really?</em></h1>
+    <p class="hero-sub">
+      Your calendar age tells you how many years you've been alive.
+      Your <strong>relative age</strong> restates your years lived in terms of today's life expectancy where you live, accounting for every place you've called home.
+    </p>
+    <a href="#calculator" class="btn-primary">Calculate my relative age →</a>
+  </div>
+  <div class="hero-visual" aria-hidden="true">
+    <div class="globe-ring"></div>
+    <div class="stat-float stat-float--1">
+      <span class="sf-label">Calendar age</span>
+      <span class="sf-val">75</span>
+    </div>
+    <div class="stat-float stat-float--2">
+      <span class="sf-label">Relative age</span>
+      <span class="sf-val sf-accent">86</span>
+    </div>
+        <p style="position:absolute;left:0;right:0;bottom:-1.5rem;margin:0;text-align:center;font-size:0.8rem;color:#7a84a6;">
+      Example only. Based on average life expectancy by place and year.
+    </p>
+  </div>
+</section>
+
+<!-- How it works -->
+<section class="how" id="how-it-works">
+  <div class="section-inner">
+    <h2>How it works</h2>
+    <p class="section-sub">It's as simple as 1, 2, 3.</p>
+    <div class="steps">
+      <div class="step">
+        <div class="step-num">1</div>
+        <h3>Enter your profile</h3>
+        <p>Birth year, biological sex, and the places you've lived in with the years you spent there.</p>
+      </div>
+      <div class="step">
+        <div class="step-num">2</div>
+        <h3>We look up the data</h3>
+        <p>Historical life expectancy figures by country or US state, year, and sex.</p>
+      </div>
+      <div class="step">
+        <div class="step-num">3</div>
+        <h3>Get your relative age</h3>
+        <p>See your years lived expressed as the equivalent age in your current place of living.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Calculator -->
+<section class="calc-section" id="calculator">
+  <div class="section-inner">
+    <h2>Your relative age</h2>
+    <p class="section-sub">Three quick steps: sign up or log in, enter your details, download your report.</p>
+
+    <!-- Step 1: sign up / log in (shown first) -->
+    <div class="card gate-card" id="gate">
+      <div class="card-title">Step 1: Sign up / Log in</div>
+      <div class="gate-tabs">
+        <button type="button" class="mode-btn active" id="tab-signup" onclick="setAuthMode('signup')">Sign up</button>
+        <button type="button" class="mode-btn" id="tab-login" onclick="setAuthMode('login')">Log in</button>
+      </div>
+
+      <div id="auth-main">
+        <div id="google-wrap">
+          <button type="button" class="btn-google" id="btn-google" onclick="googleSignIn()">Continue with Google</button>
+          <div class="gate-or"><span>or use your email</span></div>
+        </div>
+        <form id="gate-form" onsubmit="return submitAuth(event)">
+          <div class="form-row"><div class="form-group wide">
+            <label for="gate-email">Email address</label>
+            <input type="email" id="gate-email" name="email" placeholder="you@example.com" autocomplete="email" inputmode="email" required>
+          </div></div>
+          <div class="form-row"><div class="form-group wide">
+            <label for="gate-pass">Password</label>
+            <input type="password" id="gate-pass" name="password" minlength="8" autocomplete="new-password" required>
+            <small class="pass-hint" id="pass-hint">At least 8 characters.</small>
+          </div></div>
+          <label class="checkbox-label" id="subscribe-row">
+            <input type="checkbox" id="subscribe-check">
+            Keep me updated about new features
+          </label>
+          <button class="btn-email" type="submit" id="btn-gate">Create account</button>
+          <p class="forgot" id="forgot-row" hidden><a href="#" onclick="forgotPassword(event)">Forgot password?</a></p>
+        </form>
+        <p class="privacy-note" id="privacy-note">
+          <strong>Privacy:</strong> We collect your email address to create and verify your account, give you
+          access to LifeAyge, and count unique users. If you tick the box above we will also send occasional
+          product updates. The details you enter in the calculator (birth year, sex, places lived) are not
+          sent to us or stored on our servers. Questions: <a href="mailto:info@lifeayge.com">info@lifeayge.com</a>.
+        </p>
+      </div>
+
+      <div id="verify-box" hidden>
+        <p class="comp-note">We sent a verification link to <strong id="verify-email"></strong>.
+          Open it, then come back and click the button below.</p>
+        <button class="btn-email" type="button" onclick="checkVerified()">I have verified my email</button>
+        <p class="forgot"><a href="#" onclick="resendVerification(event)">Send the link again</a> ·
+          <a href="#" onclick="signOut(event)">Use a different email</a></p>
+      </div>
+      <div class="email-status" id="gate-status"></div>
+    </div>
+
+    <div id="calc-app" hidden>
+      <p class="signed-in" id="signed-in"></p>
+      <h3 class="step-title">Step 2: Enter your details and calculate</h3>
+
+    <!-- Mode toggle -->
+    <div class="mode-toggle">
+      <button class="mode-btn active" id="btn-single" onclick="setMode('single')">I lived in one place</button>
+      <button class="mode-btn" id="btn-multi" onclick="setMode('multi')">I moved between countries or states</button>
+    </div>
+
+    <!-- Single-mode hint -->
+    <div class="single-hint" id="single-hint">
+      Life expectancy isn't the same everywhere — even within the US, states vary by 7+ years.
+      Enter your birth year, sex, and where you've lived your whole life.
+      You'll see your age relative to global benchmarks and what share of your life expectancy you've lived through.
+    </div>
+
+    <div class="card">
+      <div class="card-title">About you</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="birth-year">Birth year</label>
+          <input type="number" id="birth-year" min="1900" max="2020" placeholder="YYYY" maxlength="4">
+        </div>
+        <div class="form-group">
+          <label for="gender">Biological sex</label>
+          <select id="gender">
+            <option value="M">Male</option>
+            <option value="F">Female</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="current-year">Current year</label>
+          <input type="number" id="current-year" min="1950" max="2100">
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title" id="periods-card-title">Where you've lived</div>
+      <div class="single-hint" id="single-hint-inline" hidden>
+        Select your country or US state below. We'll calculate from your birth year to now.
+      </div>
+      <div class="periods-list" id="periods-list"></div>
+      <button class="btn-add" id="btn-add-period" onclick="addPeriod()">+ Add another country / state / period</button>
+      <div class="error-msg" id="error-msg"></div>
+    </div>
+
+    <button class="btn-calc" onclick="calculate()">Calculate relative age</button>
+
+    <!-- Results -->
+    <div id="results" hidden>
+      <div class="card results-card">
+        <div class="card-title">Your age, recalculated</div>
+        <div class="stat-row" id="stat-row"></div>
+        <div class="breakdown">
+          <table>
+            <thead>
+              <tr>
+                <th>Place</th>
+                <th>Years lived</th>
+                <th>Life Expectancy</th>
+                <th>Relative years</th>
+                <th class="bar-cell">Share of life expectancy</th>
+              </tr>
+            </thead>
+            <tbody id="breakdown-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card" id="comp-card">
+        <p class="comp-note">
+          If you lived in a place with lower life expectancy than your current place of living,
+          you used a larger share of life expectancy for the same calendar years.
+        </p>
+        <div class="comp-grid" id="comp-grid"></div>
+        <p class="disclaimer">These figures are illustrative.</p>
+      </div>
+
+      <!-- Step 3: download -->
+      <div class="card email-card">
+        <div class="card-title">Step 3: Download your report</div>
+        <p class="comp-note">Your full breakdown as a PDF.</p>
+        <button class="btn-email" id="btn-pdf" onclick="downloadPDF()">&#11015; Download PDF report</button>
+      </div>
+    </div>
+    </div><!-- /calc-app -->
+  </div>
+</section>
+
+<!-- Footer -->
+<footer class="footer">
+  <div class="footer-inner">
+    <div class="logo">LifeAyge</div>
+    <p>Historical life expectancy data by country or US state, year, and sex.<br>
+       For informational purposes only.</p>
+    <p style="margin-top:0.75rem;font-size:0.85rem;color:#444e6e;">
+      Questions or feedback? <a href="mailto:info@lifeayge.com" style="color:var(--accent)">Contact us</a>
+    </p>
+    <p style="margin-top:0.75rem;font-size:0.8rem;color:#444e6e;">
+      © 2026 LifeAyge LLC · All rights reserved.
+    </p>
+  </div>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="leData.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
