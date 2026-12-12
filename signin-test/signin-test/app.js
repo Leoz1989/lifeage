@@ -466,10 +466,23 @@ async function forgotPassword(e) {
   catch (err) { authError(err); }
 }
 
-function initGate() {
+function loadScript(src) {
+  return new Promise(function (ok, fail) {
+    var s = document.createElement('script');
+    s.src = src; s.onload = ok; s.onerror = fail; document.head.appendChild(s);
+  });
+}
+
+async function initGate() {
   setAuthMode('signup');
+  if (!window.firebase) {   // first source blocked or failed: try a second one
+    try {
+      await loadScript('https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-app-compat.js');
+      await loadScript('https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-auth-compat.js');
+    } catch (e) {}
+  }
   if (!FIREBASE_CONFIG.apiKey || !window.firebase) {
-    gateStatus('Sign-in is being set up. Please check back soon.', true);
+    gateStatus('Sign-in could not load. Please turn off ad or privacy blockers for this site and refresh.', true);
     document.getElementById('btn-gate').disabled = true;
     document.getElementById('btn-google').disabled = true;
     return;
