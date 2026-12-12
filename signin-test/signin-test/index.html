@@ -84,8 +84,8 @@
     <div class="card gate-card" id="gate">
       <div class="card-title">Step 1: Sign up / Log in</div>
       <div class="gate-tabs">
-        <button type="button" class="mode-btn active" id="tab-signup" onclick="setAuthMode('signup')">Sign up</button>
-        <button type="button" class="mode-btn" id="tab-login" onclick="setAuthMode('login')">Log in</button>
+        <button type="button" class="gate-tab active" id="tab-signup" onclick="setAuthMode('signup')">Sign up</button>
+        <button type="button" class="gate-tab" id="tab-login" onclick="setAuthMode('login')">Log in</button>
       </div>
 
       <div id="auth-main">
@@ -110,6 +110,7 @@
           <button class="btn-email" type="submit" id="btn-gate">Create account</button>
           <p class="forgot" id="forgot-row" hidden><a href="#" onclick="forgotPassword(event)">Forgot password?</a></p>
         </form>
+        <div class="email-status" id="gate-status"></div>
         <p class="privacy-note" id="privacy-note">
           <strong>Privacy:</strong> We collect your email address to create and verify your account, give you
           access to LifeAyge, and count unique users. If you tick the box above we will also send occasional
@@ -125,11 +126,10 @@
         <p class="forgot"><a href="#" onclick="resendVerification(event)">Send the link again</a> ·
           <a href="#" onclick="signOut(event)">Use a different email</a></p>
       </div>
-      <div class="email-status" id="gate-status"></div>
     </div>
 
     <div id="calc-app" hidden>
-      <p class="signed-in" id="signed-in"></p>
+      <div class="userbar"><span class="signed-in" id="signed-in"></span><button type="button" class="btn-logout" onclick="signOut(event)">Log out</button></div>
       <h3 class="step-title">Step 2: Enter your details and calculate</h3>
 
     <!-- Mode toggle -->
