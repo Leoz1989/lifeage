@@ -588,6 +588,8 @@ function downloadPDF() {
   doc.setTextColor(...gray);
   doc.setFontSize(8);
   doc.text('For informational purposes only. lifeayge.com', margin, y);
+  y += 14;
+  doc.text(doc.splitTextToSize('LifeAyge calculates your relative age using only historical life expectancy statistics for the places and years in which you have lived. It does not take into account your personal health, medical history, genetics or lifestyle. The result is for general information only and is not a medical assessment or a prediction of your own life expectancy.', W - margin * 2), margin, y);
 
   doc.save('LifeAyge-Report.pdf');
 }
