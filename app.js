@@ -326,44 +326,173 @@ function calculate() {
   document.getElementById('results').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 
-// ---- Email report -----------------------------------------------------------
-async function sendReport(e) {
+// ---- Step 1: Sign up / Log in (Firebase Authentication) ----------------------
+// Paste the config from Firebase Console > Project settings > Your apps > Web app.
+// While apiKey is empty the sign-in box shows a setup notice.
+const FIREBASE_CONFIG = {
+  apiKey: 'AIzaSyBzxPrZMo27L1sDmWP8xMxsUuZbP6t7d3o',
+  authDomain: 'lifeayge.firebaseapp.com',
+  projectId: 'lifeayge',
+  appId: '1:246330500665:web:9721e2d908db6aa5fd8fe8'
+};
+const SIGNUP_ENDPOINT = 'https://formspree.io/f/mljnepab';   // counts each verified user once
+const LS = {
+  get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch {} },
+  del(k) { try { localStorage.removeItem(k); } catch {} }
+};
+let authMode = 'signup', auth = null;
+
+function gateStatus(msg, bad) {
+  const s = document.getElementById('gate-status');
+  s.textContent = msg || '';
+  s.style.color = bad ? 'var(--warn)' : 'var(--fg2)';
+}
+function authError(e) {
+  const m = {
+    'auth/email-already-in-use': 'That email already has an account. Use Log in.',
+    'auth/invalid-email': 'Please enter a valid email address.',
+    'auth/weak-password': 'Password must be at least 8 characters.',
+    'auth/invalid-credential': 'Email or password is not correct.',
+    'auth/wrong-password': 'Email or password is not correct.',
+    'auth/user-not-found': 'Email or password is not correct.',
+    'auth/too-many-requests': 'Too many attempts. Please wait a few minutes and try again.',
+    'auth/popup-closed-by-user': 'Google sign-in was closed. Please try again.',
+    'auth/network-request-failed': 'Network problem. Please check your connection.'
+  };
+  gateStatus(m[e && e.code] || 'Something went wrong. Please try again.', true);
+}
+
+function setAuthMode(mode) {
+  authMode = mode;
+  document.getElementById('tab-signup').classList.toggle('active', mode === 'signup');
+  document.getElementById('tab-login').classList.toggle('active', mode === 'login');
+  document.getElementById('btn-gate').textContent = mode === 'signup' ? 'Create account' : 'Log in';
+  document.getElementById('subscribe-row').hidden = mode !== 'signup';
+  document.getElementById('privacy-note').hidden = mode !== 'signup';
+  document.getElementById('forgot-row').hidden = mode !== 'login';
+  document.getElementById('pass-hint').hidden = mode !== 'signup';
+  // Rebuild the password box so the browser re-reads whether it is a new-password
+  // field (sign up) or a login field (offers the saved password).
+  const oldPass = document.getElementById('gate-pass');
+  const newPass = oldPass.cloneNode(false);
+  newPass.value = '';
+  newPass.autocomplete = mode === 'signup' ? 'new-password' : 'current-password';
+  oldPass.replaceWith(newPass);
+  document.getElementById('gate-email').autocomplete = mode === 'signup' ? 'email' : 'username';
+  gateStatus('');
+}
+
+function showGate(which) {           // 'form' | 'verify'
+  document.getElementById('auth-main').hidden = which !== 'form';
+  document.getElementById('verify-box').hidden = which !== 'verify';
+}
+function unlock(user) {
+  document.getElementById('gate').hidden = true;
+  document.getElementById('calc-app').hidden = false;
+  document.getElementById('signed-in').textContent = 'Signed in as ' + user.email;
+}
+function signOut(e) {
   if (e) e.preventDefault();
-  const email = document.getElementById('email-input').value.trim();
-  const status = document.getElementById('email-status');
+  // Reload after signing out so every entry and result is cleared for the next person.
+  const done = function () { location.reload(); };
+  if (auth) auth.signOut().then(done, done); else done();
+}
 
-  if (!email) {
-    status.textContent = 'Please enter your email address.';
-    status.style.color = 'var(--warn)';
-    return;
-  }
-
-  status.textContent = 'Sending...';
-  status.style.color = 'var(--fg2)';
-
+async function countUser(user, method) {
+  // One entry per verified user, ever (remembered per account in this browser).
+  const key = 'lifeayge_counted_' + user.uid;
+  if (LS.get(key)) return;
   try {
-    const res = await fetch('https://formspree.io/f/mljnepab', {
+    await fetch(SIGNUP_ENDPOINT, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-      body: JSON.stringify({
-        email: email,
-        subscribe: document.getElementById('subscribe-check').checked ? 'yes' : 'no',
-        source: 'lifeayge.com'
-      })
+      body: JSON.stringify({ email: user.email, method, subscribe: LS.get('lifeayge_sub') || 'no', source: 'lifeayge.com' })
     });
+    LS.set(key, '1');
+  } catch {}
+}
 
-    // Show PDF button regardless of response status (email is captured by Formspree)
-    status.textContent = '✓ Got it! Your email has been saved.';
-    status.style.color = 'var(--accent)';
-    document.getElementById('email-input').value = '';
-    document.getElementById('btn-email').hidden = true;
-    document.getElementById('btn-pdf').hidden = false;
-  } catch {
-    status.textContent = '✓ Got it! Click below to download your PDF.';
-    status.style.color = 'var(--accent)';
-    document.getElementById('btn-email').hidden = true;
-    document.getElementById('btn-pdf').hidden = false;
+function afterSignIn(user, method) {
+  if (user.emailVerified) { countUser(user, method); unlock(user); }
+  else {
+    document.getElementById('verify-email').textContent = user.email;
+    showGate('verify'); gateStatus('');
   }
+}
+
+async function submitAuth(e) {
+  e.preventDefault();
+  if (!auth) return false;
+  const email = document.getElementById('gate-email').value.trim();
+  const pass = document.getElementById('gate-pass').value;
+  if (pass.length < 8) { gateStatus('Password must be at least 8 characters.', true); return false; }
+  gateStatus('One moment...');
+  try {
+    if (authMode === 'signup') {
+      LS.set('lifeayge_sub', document.getElementById('subscribe-check').checked ? 'yes' : 'no');
+      const cred = await auth.createUserWithEmailAndPassword(email, pass);
+      await cred.user.sendEmailVerification();
+      afterSignIn(cred.user, 'email');
+    } else {
+      const cred = await auth.signInWithEmailAndPassword(email, pass);
+      afterSignIn(cred.user, 'email');
+    }
+  } catch (err) { authError(err); }
+  return false;
+}
+
+async function googleSignIn() {
+  if (!auth) return;
+  try {
+    const cred = await auth.signInWithPopup(new firebase.auth.GoogleAuthProvider());
+    afterSignIn(cred.user, 'google');
+  } catch (err) { authError(err); }
+}
+async function checkVerified() {
+  const u = auth && auth.currentUser;
+  if (!u) return;
+  await u.reload();
+  if (u.emailVerified) afterSignIn(u, 'email');
+  else gateStatus('Not verified yet. Please click the link in the email we sent.', true);
+}
+async function resendVerification(e) {
+  e.preventDefault();
+  try { await auth.currentUser.sendEmailVerification(); gateStatus('Verification link sent again.'); }
+  catch (err) { authError(err); }
+}
+async function forgotPassword(e) {
+  e.preventDefault();
+  const email = document.getElementById('gate-email').value.trim();
+  if (!email) { gateStatus('Enter your email above first.', true); return; }
+  try { await auth.sendPasswordResetEmail(email); gateStatus('If that email has an account, a reset link is on its way.'); }
+  catch (err) { authError(err); }
+}
+
+function loadScript(src) {
+  return new Promise(function (ok, fail) {
+    var s = document.createElement('script');
+    s.src = src; s.onload = ok; s.onerror = fail; document.head.appendChild(s);
+  });
+}
+
+async function initGate() {
+  setAuthMode('signup');
+  if (!window.firebase) {   // first source blocked or failed: try a second one
+    try {
+      await loadScript('https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-app-compat.js');
+      await loadScript('https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-auth-compat.js');
+    } catch (e) {}
+  }
+  if (!FIREBASE_CONFIG.apiKey || !window.firebase) {
+    gateStatus('Sign-in could not load. Please turn off ad or privacy blockers for this site and refresh.', true);
+    document.getElementById('btn-gate').disabled = true;
+    document.getElementById('btn-google').disabled = true;
+    return;
+  }
+  firebase.initializeApp(FIREBASE_CONFIG);
+  auth = firebase.auth();
+  auth.onAuthStateChanged(u => { if (u && u.emailVerified) { countUser(u, 'returning'); unlock(u); } });
 }
 
 // ---- PDF generation ---------------------------------------------------------
@@ -468,6 +597,7 @@ function init() {
   document.getElementById('current-year').value = new Date().getFullYear();
   setMode('multi');
 }
+window.addEventListener('load', initGate);
 if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', init);
 } else {
