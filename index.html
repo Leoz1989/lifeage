@@ -231,6 +231,7 @@
        For informational purposes only.</p>
     <p style="margin-top:0.75rem;font-size:0.85rem;color:#444e6e;">
       Questions or feedback? <a href="mailto:info@lifeayge.com" style="color:var(--accent)">Contact us</a>
+      &nbsp;&middot;&nbsp; <a href="#for-businesses" id="open-biz" style="color:var(--accent);white-space:nowrap">For businesses</a>
     </p>
     <p style="margin-top:0.75rem;font-size:0.8rem;color:#444e6e;">
       © 2026 LifeAyge LLC · All rights reserved.
@@ -281,6 +282,32 @@
   document.getElementById('video-close').addEventListener('click', closeIt);
   dlg.addEventListener('click', function (e) { if (e.target === dlg) closeIt(); });
   dlg.addEventListener('close', function () { vid.pause(); });
+})();
+</script>
+
+<!-- "For businesses" popup, opened from the footer -->
+<style>
+  #biz-dialog { border: 1px solid var(--border); border-radius: 14px; padding: 1.5rem 1.5rem 1.25rem; max-width: min(92vw, 420px); background: var(--surface, #fff); color: var(--fg, #0d1333); }
+  #biz-dialog::backdrop { background: rgba(8, 12, 30, .6); }
+  #biz-dialog h2 { margin: 0 0 .6rem; font-size: 1.25rem; }
+  #biz-dialog p { margin: 0 0 .8rem; line-height: 1.5; font-size: .95rem; }
+  #biz-dialog .biz-actions { display: flex; gap: .6rem; justify-content: flex-end; margin-top: 1rem; }
+  #biz-dialog button { border: 1px solid var(--border); background: transparent; color: inherit; border-radius: 8px; padding: .45rem .9rem; font-size: .9rem; cursor: pointer; }
+</style>
+<dialog id="biz-dialog" aria-labelledby="biz-title">
+  <h2 id="biz-title">For businesses</h2>
+  <p>LifeAyge offers its relative-age calculation to businesses through an API, a way for your own software to request it.</p>
+  <p>To learn more, contact us at <a href="mailto:info@lifeayge.com" style="color:var(--accent)">info@lifeayge.com</a> and we will get back to you.</p>
+  <div class="biz-actions"><button type="button" id="biz-close">Close</button></div>
+</dialog>
+<script>
+(function () {
+  var dlg = document.getElementById('biz-dialog'), link = document.getElementById('open-biz');
+  if (!dlg || !link) return;
+  if (typeof dlg.showModal !== 'function') { link.setAttribute('href', 'mailto:info@lifeayge.com?subject=LifeAyge%20for%20businesses'); return; }
+  link.addEventListener('click', function (e) { e.preventDefault(); dlg.showModal(); });
+  document.getElementById('biz-close').addEventListener('click', function () { dlg.close(); });
+  dlg.addEventListener('click', function (e) { if (e.target === dlg) dlg.close(); });
 })();
 </script>
 </body>
