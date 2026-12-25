@@ -17,6 +17,7 @@
     <div class="logo">LifeAyge</div>
     <nav class="nav-links">
       <a href="#how-it-works">How it works</a>
+      <a href="#watch-video" id="open-video" class="nav-video">&#9654; Video</a>
       <a href="#calculator" class="btn-nav">Try it free</a>
     </nav>
   </div>
@@ -54,15 +55,6 @@
   <div class="section-inner">
     <h2>How it works</h2>
     <p class="section-sub">It's as simple as 1, 2, 3.</p>
-    <style>
-      .how-video { display:block; margin:0 auto 2.5rem; width:min(100%, 320px); }
-      .how-video video { display:block; width:100%; height:auto; aspect-ratio:9/16; border-radius:var(--radius); border:1px solid var(--border); background:var(--surface2); }
-      .how-video p { text-align:center; font-size:.85rem; color:var(--fg2); margin:.6rem 0 0; }
-    </style>
-    <figure class="how-video" style="margin-left:auto;margin-right:auto;">
-      <video controls playsinline preload="metadata" src="lifeayge-video.mp4#t=0.1" aria-label="A 27-second video showing how LifeAyge works"></video>
-      <p>Watch how it works (27 seconds)</p>
-    </figure>
     <div class="steps">
       <div class="step">
         <div class="step-num">1</div>
@@ -251,5 +243,45 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="leData.js"></script>
 <script src="app.js"></script>
+
+<!-- Video popup: opens from "Watch video" in the top menu -->
+<style>
+  .nav-links { gap: 1.1rem; }
+  .nav-video { white-space: nowrap; }
+  .nav-links a { white-space: nowrap; }
+  @media (max-width: 420px) { .nav-links { gap: .6rem; } .nav-links a { font-size: .8rem; } .nav-links .btn-nav { padding: .4rem .7rem; } .nav-inner .logo { font-size: 1.15rem; } .wv { display: none; } }
+  @media (max-width: 340px) { .nav-links { gap: .45rem; } .nav-links a { font-size: .74rem; } .nav-inner .logo { font-size: 1.05rem; } }
+  #video-dialog { border: 0; padding: 0; background: transparent; max-width: 100vw; max-height: 100vh; overflow: visible; }
+  #video-dialog::backdrop { background: rgba(8, 12, 30, .75); }
+  #video-dialog .vbox { position: relative; width: min(86vw, 340px); }
+  #video-dialog video { display: block; width: 100%; max-height: 84vh; aspect-ratio: 9/16; border-radius: 12px; background: #0a0f1e; }
+  #video-close { position: absolute; top: -2.4rem; right: 0; background: #fff; color: #0d1333; border: 0; border-radius: 999px; padding: .35rem .9rem; font-size: .9rem; cursor: pointer; }
+</style>
+<dialog id="video-dialog" aria-label="Video: how LifeAyge works">
+  <div class="vbox">
+    <button type="button" id="video-close">Close &#10005;</button>
+    <video id="how-video" controls playsinline preload="none" src="lifeayge-video.mp4"></video>
+  </div>
+</dialog>
+<script>
+(function () {
+  var dlg = document.getElementById('video-dialog');
+  var vid = document.getElementById('how-video');
+  var link = document.getElementById('open-video');
+  if (!dlg || !vid || !link || typeof dlg.showModal !== 'function') {
+    if (link) link.setAttribute('href', 'lifeayge-video.mp4'); // very old browsers: open the video itself
+    return;
+  }
+  link.addEventListener('click', function (e) {
+    e.preventDefault();
+    dlg.showModal();
+    var p = vid.play(); if (p && p.catch) p.catch(function () {});
+  });
+  function closeIt() { vid.pause(); dlg.close(); }
+  document.getElementById('video-close').addEventListener('click', closeIt);
+  dlg.addEventListener('click', function (e) { if (e.target === dlg) closeIt(); });
+  dlg.addEventListener('close', function () { vid.pause(); });
+})();
+</script>
 </body>
 </html>
