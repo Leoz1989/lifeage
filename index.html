@@ -54,6 +54,15 @@
   <div class="section-inner">
     <h2>How it works</h2>
     <p class="section-sub">It's as simple as 1, 2, 3.</p>
+    <style>
+      .how-video { display:block; margin:0 auto 2.5rem; width:min(100%, 320px); }
+      .how-video video { display:block; width:100%; height:auto; aspect-ratio:9/16; border-radius:var(--radius); border:1px solid var(--border); background:var(--surface2); }
+      .how-video p { text-align:center; font-size:.85rem; color:var(--fg2); margin:.6rem 0 0; }
+    </style>
+    <figure class="how-video" style="margin-left:auto;margin-right:auto;">
+      <video controls playsinline preload="metadata" src="lifeayge-video.mp4#t=0.1" aria-label="A 27-second video showing how LifeAyge works"></video>
+      <p>Watch how it works (27 seconds)</p>
+    </figure>
     <div class="steps">
       <div class="step">
         <div class="step-num">1</div>
